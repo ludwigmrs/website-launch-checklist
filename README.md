@@ -1,4 +1,4 @@
-# checklist-lancement-site
+# website-launch-checklist
 
 A Claude Code skill that audits a website against a 20-point pre-launch checklist and returns a report with evidence for every point.
 
@@ -88,13 +88,13 @@ Clone the repository into your personal skills folder.
 macOS and Linux:
 
 ```bash
-git clone https://github.com/ludwigmrs/checklist-lancement-site.git ~/.claude/skills/checklist-lancement-site
+git clone https://github.com/ludwigmrs/website-launch-checklist.git ~/.claude/skills/website-launch-checklist
 ```
 
 Windows (PowerShell):
 
 ```powershell
-git clone https://github.com/ludwigmrs/checklist-lancement-site.git "$env:USERPROFILE\.claude\skills\checklist-lancement-site"
+git clone https://github.com/ludwigmrs/website-launch-checklist.git "$env:USERPROFILE\.claude\skills\website-launch-checklist"
 ```
 
 The skill is available in every project from the next session. To install it for a single project only, clone it into that project's `.claude/skills/` folder instead.
@@ -102,7 +102,7 @@ The skill is available in every project from the next session. To install it for
 To update:
 
 ```bash
-git -C ~/.claude/skills/checklist-lancement-site pull
+git -C ~/.claude/skills/website-launch-checklist pull
 ```
 
 ## Usage
@@ -110,7 +110,7 @@ git -C ~/.claude/skills/checklist-lancement-site pull
 From the folder of a website project, type:
 
 ```
-/checklist-lancement-site
+/website-launch-checklist
 ```
 
 Claude also loads the skill on its own in these situations:
@@ -119,7 +119,7 @@ Claude also loads the skill on its own in these situations:
 - You ask for an audit or a pre-launch check, or questions such as "is the site ready?" or "can we go live?".
 - A piece of work that created or changed public pages has just finished.
 
-Automatic loading depends on Claude matching your request to the skill description, so it is likely but not guaranteed. For a guarantee, add a line to your `CLAUDE.md`, for example: "Before any deployment of a website, run the `checklist-lancement-site` skill."
+Automatic loading depends on Claude matching your request to the skill description, so it is likely but not guaranteed. For a guarantee, add a line to your `CLAUDE.md`, for example: "Before any deployment of a website, run the `website-launch-checklist` skill."
 
 ## How the audit runs
 

@@ -1,5 +1,5 @@
 ---
-name: checklist-lancement-site
+name: website-launch-checklist
 description: Passe un site web au crible d'une checklist de 20 points avant mise en ligne (mentions légales et confidentialité, CGU/CGV, secrets côté client, HTTPS, bandeau cookies, balises meta, image de partage, favicon, sitemap et robots.txt, textes alt, poids des images, vitesse, contrastes, mobile, page 404, liens cassés, validation et anti-spam des formulaires, analytics, appel à l'action unique). À utiliser à chaque fois qu'un site ou une page publique va être déployé, publié, mis en production, mis en bêta ou poussé vers un hébergeur, quand on demande un audit, une vérification « avant lancement », « est-ce que le site est prêt ? », « on peut mettre en ligne ? », et aussi de soi-même à la fin de tout chantier qui crée ou modifie des pages publiques d'un site, même si personne ne cite le skill.
 ---
 
