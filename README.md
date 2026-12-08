@@ -1,73 +1,193 @@
 # checklist-lancement-site
 
-Un skill pour Claude Code qui vérifie 20 points sur un site web avant sa mise en ligne, et rend un rapport avec une preuve pour chaque point.
+A Claude Code skill that audits a website against a 20-point pre-launch checklist and returns a report with evidence for every point.
 
-## À quoi ça sert
+The skill instructions (`SKILL.md`) are written in French, and Claude writes the report in French. The checklist itself applies to any website, whatever the framework.
 
-Un site peut tourner sans erreur en local et sortir avec une clé d'API dans le code livré au navigateur, un aperçu de partage vide ou la page 404 par défaut du framework. Ce skill fait passer la même liste à chaque lancement, pour que ces oublis soient trouvés avant les visiteurs.
+## Contents
 
-## Les 20 points
+- [Why this exists](#why-this-exists)
+- [The 20 checks](#the-20-checks)
+- [Installation](#installation)
+- [Usage](#usage)
+- [How the audit runs](#how-the-audit-runs)
+- [The report](#the-report)
+- [What blocks a launch](#what-blocks-a-launch)
+- [Limits](#limits)
+- [Customizing](#customizing)
 
-| Thème | Points vérifiés |
-|-------|-----------------|
-| Légal et confiance | Politique de confidentialité, conditions générales et mentions légales, bandeau de consentement cookies |
-| Sécurité | Aucun secret côté client, HTTPS imposé |
-| Référencement et partage | Titres et descriptions meta, image d'aperçu social, favicon, sitemap et robots.txt |
-| Images et performance | Texte alternatif, compression des images, vitesse de chargement |
-| Accessibilité et affichage | Contrastes des couleurs, affichage mobile |
-| Robustesse | Page 404 personnalisée, liens cassés, validation des formulaires, protection anti-spam |
-| Mesure et conversion | Analytics, un seul appel à l'action clair |
+## Why this exists
+
+A site can run without errors locally and still ship with an API key in the browser bundle, an empty social preview, or the framework's default 404 page. These problems are cheap to fix before launch and embarrassing or costly after it.
+
+The checklist is short enough to run every time, and the skill makes Claude run all of it, in order, with proof, instead of relying on memory.
+
+## The 20 checks
+
+### Legal and trust
+
+| # | Check | What is verified |
+|---|-------|------------------|
+| 1 | Privacy policy | The page exists, is linked from the footer of every page, and its text matches what the code does (forms, analytics, cookies, third parties). A policy that says "no cookies" while a third-party script sets one is a failure. |
+| 2 | Terms and legal notices | The page exists and is linked. For a French site: legal notices (publisher, host, contact), terms of sale if something is sold, terms of use if a service is offered. |
+| 3 | Cookie consent banner | Cookies and third-party scripts that load are listed from the network tab and browser storage. Non-essential trackers must be blocked until consent, and refusing must be as easy as accepting. With no non-essential tracker, the check is marked not applicable. |
+
+### Security
+
+| # | Check | What is verified |
+|---|-------|------------------|
+| 4 | No frontend secrets | Source code and the built browser bundle are searched for API keys, tokens, passwords, database URLs and private keys. Publicly exposed environment variables (`NEXT_PUBLIC_`, `VITE_`, `PUBLIC_`) are reviewed. `.env*` files must be ignored by git and absent from its history. Keys that are public by design are accepted and noted as such. |
+| 5 | HTTPS enforced | HTTP redirects to HTTPS, the `Strict-Transport-Security` header is set, and no resource loads over `http://`. What can only be tested on the real domain is marked for confirmation in production. |
+
+### SEO and sharing
+
+| # | Check | What is verified |
+|---|-------|------------------|
+| 6 | Meta titles and descriptions | Every page has a unique, meaningful `<title>` (about 50 to 60 characters) and meta description (about 120 to 160 characters). Duplicates and framework defaults are listed. |
+| 7 | Social preview image | `og:image` at 1200×630, `og:title`, `og:description` and `twitter:card` are present. The image URL is absolute and returns 200. |
+| 8 | Favicon | Present, served with a 200, with an `apple-touch-icon`, and not the framework's default icon. |
+| 9 | Sitemap and robots.txt | `/sitemap.xml` lists every public page with the production URL (not `localhost`, not zero entries). `/robots.txt` allows the intended indexing and points to the sitemap. No leftover development `noindex`. |
+
+### Images and performance
+
+| # | Check | What is verified |
+|---|-------|------------------|
+| 10 | Image alt text | Meaningful images have a descriptive `alt`. Decorative images have `alt=""`. Every `<img>` without an `alt` attribute is listed. |
+| 11 | Image compression | Modern formats (WebP or AVIF), dimensions matched to display size, no oversized files. The heaviest images are listed with their weight. |
+| 12 | Page load speed | Measured on the production build, with Lighthouse when available. The report gives LCP, CLS, total page weight and JavaScript size, and names what blocks rendering. |
+
+### Accessibility and display
+
+| # | Check | What is verified |
+|---|-------|------------------|
+| 13 | Color contrast | WCAG AA: at least 4.5:1 for normal text, 3:1 for large text and interface elements, in light and dark themes when both exist. Ratios are computed from the real colors. |
+| 14 | Mobile responsiveness | Tested at 375 px, 768 px and desktop width: no horizontal scroll, readable text, tap targets around 44 px, a usable menu, and a `viewport` meta tag. |
+
+### Robustness
+
+| # | Check | What is verified |
+|---|-------|------------------|
+| 15 | Custom 404 page | An unknown URL returns a real 404 status (not 200) and a page in the site's design with a link back. |
+| 16 | Broken links | All internal links and anchors are crawled, and external links are tested. Each broken link is listed with the page it sits on, along with `href="#"` placeholders. |
+| 17 | Form validation | Client side (required fields, formats, clear error messages tied to their field) and server side. Empty, invalid and valid submissions are all tested. |
+| 18 | Spam protection | Every public form has at least one defense: honeypot field, rate limiting, minimum delay or captcha. With no form, the check is marked not applicable. |
+
+### Measurement and conversion
+
+| # | Check | What is verified |
+|---|-------|------------------|
+| 19 | Analytics | A measurement tool is installed, loads in production, and is consistent with checks 1 and 3 (declared in the privacy policy, gated by consent when required). Choosing not to measure is recorded as a decision, not a failure. |
+| 20 | Single clear CTA | On each key page, the main action is identified. It must be visible without scrolling, worded with a verb, and not compete with other buttons of the same visual weight. The exact button text is quoted. |
 
 ## Installation
 
-Cloner le dépôt dans le dossier des skills personnels de Claude Code :
+Requirements: [Claude Code](https://claude.com/claude-code) and git.
+
+Clone the repository into your personal skills folder.
+
+macOS and Linux:
 
 ```bash
 git clone https://github.com/ludwigmrs/checklist-lancement-site.git ~/.claude/skills/checklist-lancement-site
 ```
 
-Le skill est disponible dans tous les projets à la session suivante.
+Windows (PowerShell):
 
-## Utilisation
+```powershell
+git clone https://github.com/ludwigmrs/checklist-lancement-site.git "$env:USERPROFILE\.claude\skills\checklist-lancement-site"
+```
 
-Dans le dossier d'un site, taper :
+The skill is available in every project from the next session. To install it for a single project only, clone it into that project's `.claude/skills/` folder instead.
+
+To update:
+
+```bash
+git -C ~/.claude/skills/checklist-lancement-site pull
+```
+
+## Usage
+
+From the folder of a website project, type:
 
 ```
 /checklist-lancement-site
 ```
 
-Claude le lance aussi de lui-même avant un déploiement, quand on demande si le site est prêt, ou à la fin d'un chantier qui modifie des pages publiques.
+Claude also loads the skill on its own in these situations:
 
-## Ce que le skill produit
+- A site or public page is about to be deployed, published, put in beta or pushed to a host.
+- You ask for an audit or a pre-launch check, or questions such as "is the site ready?" or "can we go live?".
+- A piece of work that created or changed public pages has just finished.
 
-Un rapport qui commence par le verdict, suivi d'un tableau des 20 points :
+Automatic loading depends on Claude matching your request to the skill description, so it is likely but not guaranteed. For a guarantee, add a line to your `CLAUDE.md`, for example: "Before any deployment of a website, run the `checklist-lancement-site` skill."
+
+## How the audit runs
+
+The skill sets five working rules.
+
+1. **Verify, never assume.** Every check ends with evidence: a file and line, a command and its output, or a measurement in the browser.
+2. **Run all 20 checks, in order.** A check that does not apply is marked "not applicable" with the reason. Nothing is skipped silently.
+3. **Audit first, fix second.** The full report is delivered before any code changes, so you see the real state of the site. Fixes come after, for what you asked for or what clearly belongs to the task in progress.
+4. **Check the built site.** Claude runs the production build and serves it locally, or uses a staging URL. Meta tags, sitemap, 404 status and headers can only be judged on what is served.
+5. **Invent nothing legal.** When a legal page is missing, the skill reports it and proposes a structure. Company details, host and data-processing purposes come from you.
+
+After fixes, each corrected check is verified again with the same evidence as in the audit, and the table is reissued. A check only becomes "OK" after that second pass.
+
+## The report
+
+The report opens with a one-line verdict, then the table of 20 checks, then the fixes sorted into three lists.
 
 ```
+# Checklist de lancement : example.com (2026-12-08)
+
 **Verdict : Prêt sous réserve** : 15 OK, 2 à corriger, 2 à confirmer en production, 1 sans objet.
 
 | # | Point | Statut | Preuve |
 |---|-------|--------|--------|
+| 1 | Politique de confidentialité | ✅ OK | `app/confidentialite/page.tsx`, liée dans le pied de page |
 | 4 | Secrets côté client | ❌ À corriger | Clé `sk_live_…` dans `lib/paiement.ts:12` |
 | 5 | HTTPS imposé | ⏳ À confirmer en prod | HSTS configuré, redirection non testable en local |
 | 18 | Anti-spam | ➖ Sans objet | Aucun formulaire public |
+
+## À corriger avant la mise en ligne (bloquant)
+## À améliorer (non bloquant)
+## À confirmer une fois en production
 ```
 
-Viennent ensuite les corrections, classées en trois listes : bloquantes, non bloquantes, à confirmer une fois en production.
+The four statuses:
 
-## Règles suivies
+| Status | Meaning |
+|--------|---------|
+| ✅ OK | Verified, with evidence |
+| ❌ À corriger | A problem was found; the report gives the location and a proposed fix |
+| ⏳ À confirmer en production | Configured correctly, but only testable on the real domain |
+| ➖ Sans objet | Does not apply to this site; the reason is stated |
 
-- Chaque statut s'appuie sur une preuve : un fichier et sa ligne, la sortie d'une commande ou une mesure dans le navigateur.
-- Les 20 points sont tous traités. Un point qui ne s'applique pas est marqué « Sans objet » avec la raison.
-- L'audit complet est rendu avant toute modification du code.
-- Les vérifications portent sur le site construit pour la production, pas seulement sur le code source.
-- Aucun contenu juridique n'est inventé : si une page légale manque, le skill le signale et propose une structure à remplir.
-- Un secret trouvé n'est jamais affiché en entier dans le rapport.
+A secret that is found is never printed in full. The report shows its first characters and its location.
 
-## Points bloquants
+## What blocks a launch
 
-Quatre cas empêchent le verdict « Prêt » :
+Four findings prevent a "ready" verdict:
 
-1. Un secret exposé côté client
-2. Une page légale obligatoire absente
-3. Des traceurs déposés sans consentement
-4. Un formulaire sans validation côté serveur
+1. A secret exposed in frontend code (check 4)
+2. A mandatory legal page missing (checks 1 and 2)
+3. Trackers set without consent (check 3)
+4. A form with no server-side validation (check 17)
+
+Everything else is ranked by its real impact on visitors and listed as an improvement.
+
+## Limits
+
+- The skill is a set of instructions for Claude, not a program. The quality of the audit depends on the tools available in the session: a browser tool for measurements, a shell for the build, Lighthouse for performance figures.
+- HTTPS redirection, HSTS on the real domain and analytics in production cannot be fully tested locally. They are reported as "to confirm in production".
+- The legal checks confirm that pages exist and match the site's behavior. They are not legal advice, and the legal references assume a French site.
+- External link checks can report false failures when a site blocks automated requests.
+
+## Customizing
+
+Everything lives in `SKILL.md`. Common changes:
+
+- **Add or remove a check:** edit the numbered list in the "Les 20 points" section, and update the count in the description and the report template.
+- **Change what blocks a launch:** edit the sentence listing blocking findings under "Format du rapport".
+- **Change the report language or layout:** edit the template in "Format du rapport".
+- **Change when the skill loads:** edit the `description` field in the frontmatter. This field is what Claude reads to decide whether to load the skill.
