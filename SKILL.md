@@ -1,21 +1,21 @@
 ---
 name: website-launch-checklist
-description: Passe un site web au crible d'une checklist de 33 points avant mise en ligne (mentions légales et confidentialité, CGU/CGV, secrets côté client, HTTPS, bandeau cookies, balises meta, image de partage, favicon, sitemap et robots.txt, textes alt, poids des images, vitesse, contrastes, mobile, page 404, liens cassés, validation et anti-spam des formulaires, analytics, appel à l'action unique, et résistance aux abus comme accès admin, données d'autrui, prix modifié, faux paiement, XSS, injection SQL, envoi de fichiers, détournement de l'IA). À utiliser à chaque fois qu'un site ou une page publique va être déployé, publié, mis en production, mis en bêta ou poussé vers un hébergeur, quand on demande un audit, une vérification « avant lancement », « est-ce que le site est prêt ? », « on peut mettre en ligne ? », et aussi de soi-même à la fin de tout chantier qui crée ou modifie des pages publiques d'un site, même si personne ne cite le skill.
+description: Passe un site web au crible d'une checklist de 38 points avant mise en ligne (mentions légales et confidentialité, CGU/CGV, secrets côté client, HTTPS, bandeau cookies, balises meta, image de partage, favicon, sitemap et robots.txt, textes alt, poids des images, vitesse, contrastes, mobile, page 404, liens cassés, validation et anti-spam des formulaires, analytics, appel à l'action unique, et résistance aux abus comme accès admin, données d'autrui, prix modifié, faux paiement, XSS, injection SQL, envoi de fichiers, détournement de l'IA, réglages des comptes, du dépôt et du domaine). À utiliser à chaque fois qu'un site ou une page publique va être déployé, publié, mis en production, mis en bêta ou poussé vers un hébergeur, quand on demande un audit, une vérification « avant lancement », « est-ce que le site est prêt ? », « on peut mettre en ligne ? », et aussi de soi-même à la fin de tout chantier qui crée ou modifie des pages publiques d'un site, même si personne ne cite le skill.
 ---
 
 # Checklist de lancement d'un site
 
-Un site peut fonctionner parfaitement en local et échouer sur des détails que personne ne regarde avant la mise en ligne : une clé d'API dans le bundle, un aperçu de partage vide, une 404 par défaut, un prix modifiable depuis le navigateur. Ces 33 points sont ceux qui coûtent cher quand on les découvre après. Le but est de les vérifier **tous, à chaque fois**, avec une preuve, pas de mémoire.
+Un site peut fonctionner parfaitement en local et échouer sur des détails que personne ne regarde avant la mise en ligne : une clé d'API dans le bundle, un aperçu de partage vide, une 404 par défaut, un prix modifiable depuis le navigateur. Ces 38 points sont ceux qui coûtent cher quand on les découvre après. Le but est de les vérifier **tous, à chaque fois**, avec une preuve, pas de mémoire.
 
 ## Règles de travail
 
 - **Vérifier, ne pas supposer.** Chaque point se conclut par une preuve : un fichier et sa ligne, une commande et sa sortie, une mesure dans le navigateur. « Ça a l'air bon » n'est pas un statut.
-- **Passer les 33 points, dans l'ordre.** Un point qui ne s'applique pas (pas de formulaire, pas de cookies) est marqué « Sans objet » avec la raison, jamais sauté en silence. C'est ce qui permet au lecteur de faire confiance au rapport.
+- **Passer les 38 points, dans l'ordre.** Un point qui ne s'applique pas (pas de formulaire, pas de cookies) est marqué « Sans objet » avec la raison, jamais sauté en silence. C'est ce qui permet au lecteur de faire confiance au rapport.
 - **Auditer d'abord, corriger ensuite.** Dresser le rapport complet avant de toucher au code, pour que l'utilisateur voie l'état réel. Ensuite, corriger ce qui est demandé ou ce qui entre clairement dans la tâche en cours ; le reste est proposé, pas imposé.
 - **Vérifier le site construit, pas seulement le code source.** Lancer le build de production et le servir en local (ou utiliser l'URL de préproduction). Beaucoup de points (meta, sitemap, 404, en-têtes) ne se jugent que sur ce qui est réellement servi.
 - **Ne rien inventer de juridique.** Si une page légale manque, le signaler et proposer une structure ; les informations réelles (raison sociale, SIRET, hébergeur, finalités de traitement) viennent de l'utilisateur.
 
-## Les 33 points
+## Les 38 points
 
 ### Légal et confiance
 
@@ -25,7 +25,7 @@ Un site peut fonctionner parfaitement en local et échouer sur des détails que 
 
 ### Sécurité
 
-4. **Aucun secret côté client.** Chercher dans le code source **et** dans le build livré au navigateur : clés d'API, jetons, mots de passe, URL de base de données, clés privées. Vérifier les variables d'environnement exposées (`NEXT_PUBLIC_`, `VITE_`, `PUBLIC_`…) : tout ce qui porte ce préfixe est public. Vérifier que `.env*` est ignoré par git et absent de l'historique. Une clé publique par conception (clé « publishable ») est acceptable, à noter comme telle.
+4. **Aucun secret côté client.** Chercher dans le code source **et** dans le build livré au navigateur : clés d'API, jetons, mots de passe, URL de base de données, clés privées. Vérifier les variables d'environnement exposées (`NEXT_PUBLIC_`, `VITE_`, `PUBLIC_`…) : tout ce qui porte ce préfixe est public. Vérifier que `.env*` est ignoré par git et absent de l'historique. Une clé publique par conception (clé « publishable ») est acceptable, à noter comme telle ; vérifier qu'elle est limitée au domaine ou à l'application du projet quand le service le permet (cartes, par exemple).
 5. **HTTPS imposé.** Redirection HTTP → HTTPS, en-tête `Strict-Transport-Security`, aucune ressource chargée en `http://` (contenu mixte). En local, vérifier la configuration (en-têtes, redirections de l'hébergeur) et marquer « À confirmer en production » ce qui ne peut se tester que sur le domaine réel.
 
 ### Référencement et partage
@@ -51,7 +51,7 @@ Un site peut fonctionner parfaitement en local et échouer sur des détails que 
 15. **Page 404 personnalisée.** Une URL inexistante renvoie bien un **statut 404** (pas 200) et une page aux couleurs du site avec un lien de retour.
 16. **Liens cassés.** Parcourir tous les liens internes et les ancres ; tester les liens externes. Lister chaque lien en erreur avec la page où il se trouve. Relever aussi les `href="#"` et liens factices.
 17. **Validation des formulaires.** Côté client (champs requis, formats, messages d'erreur clairs et associés au champ) **et** côté serveur : la validation navigateur se contourne, c'est celle du serveur qui protège. Tester un envoi vide, un envoi invalide, un envoi valide.
-18. **Protection anti-spam.** Chaque formulaire public a au moins une défense : champ piège (honeypot), limitation de débit, délai minimal, ou captcha. Sans formulaire : « Sans objet ».
+18. **Protection anti-spam.** Chaque formulaire public, **inscription comprise**, a au moins une défense : champ piège (honeypot), limitation de débit, délai minimal, ou captcha. Sans formulaire : « Sans objet ».
 
 ### Mesure et conversion
 
@@ -78,6 +78,16 @@ Ce que le premier curieux essaiera. Le principe commun : tout ce qui vient du na
 
 Sans compte utilisateur, sans paiement, sans envoi de fichier ou sans IA, les points correspondants sont « Sans objet ». Le point 25 s'applique à tous les sites.
 
+### Réglages des services
+
+Ces points se jouent souvent dans un tableau de bord (authentification, hébergeur, GitHub, registrar, paiement) et non dans le code. Lire le réglage avec les outils disponibles (fichier de configuration, CLI, connecteur). S'il est inaccessible, le statut est « À confirmer » : indiquer à l'utilisateur le réglage exact à regarder et où le trouver. Ne modifier aucun réglage sans son accord.
+
+34. **Réglages des comptes.** Adresse mail confirmée avant l'accès aux fonctions sensibles, longueur minimale de mot de passe (8 caractères au moins, 12 de préférence), refus des mots de passe déjà divulgués quand le service le propose, sessions qui expirent après une durée définie. Sans compte utilisateur : « Sans objet ».
+35. **Redirections limitées au site.** Tester les paramètres `next`, `redirect`, `returnTo`, `callbackUrl` avec `https://example.com`, `//example.com` et `/\example.com`, surtout après la connexion : le visiteur ne doit jamais quitter le site. Dans le service d'authentification, la liste des URL de retour ne contient que les domaines du projet, sans joker trop large ni `localhost` en production.
+36. **Stockage de fichiers.** Lister les espaces de stockage et leur visibilité. Les images publiques du site peuvent être publiques ; tout fichier privé (facture, document, pièce jointe) doit être refusé à un visiteur non connecté **et** à un autre utilisateur connecté. Vérifier aussi que personne ne peut lister le contenu d'un espace ni y écrire sans autorisation.
+37. **Dépôt de code.** Détection de secrets activée, branche principale protégée (pas de push forcé ni de suppression), alertes sur les dépendances vulnérables. Sur GitHub, `gh api` permet de lire ces réglages ; certains dépendent de l'offre ou de la visibilité du dépôt, le préciser. Lancer aussi l'audit du gestionnaire de paquets (`npm audit` ou équivalent) et relever les failles graves.
+38. **Domaine et paiement.** Verrou contre le transfert du domaine actif (statut `clientTransferProhibited` dans le WHOIS/RDAP, quand l'extension le gère) et renouvellement automatique. Si le site encaisse : contrôles antifraude du prestataire de paiement activés. Un site sur un sous-domaine d'hébergeur n'est pas concerné par la partie domaine.
+
 ## Tester les abus sans dégât
 
 - **Uniquement le site de l'utilisateur**, en local ou en préproduction, avec des comptes et des données de test et le mode test du prestataire de paiement. Vérifier d'abord que cet environnement n'écrit pas dans la base de production.
@@ -88,12 +98,12 @@ Sans compte utilisateur, sans paiement, sans envoi de fichier ou sans IA, les po
 
 ## Format du rapport
 
-Commencer par le verdict en une ligne, puis le tableau des 33 points, puis les corrections à faire, classées.
+Commencer par le verdict en une ligne, puis le tableau des 38 points, puis les corrections à faire, classées.
 
 ```
 # Checklist de lancement : [nom du site] ([date])
 
-**Verdict : [Prêt / Prêt sous réserve / Pas prêt]** : X OK, Y à corriger, Z à confirmer en production, W sans objet.
+**Verdict : [Prêt / Prêt sous réserve / Pas prêt]** : X OK, Y à corriger, Z à confirmer, W sans objet.
 
 | # | Point | Statut | Preuve |
 |---|-------|--------|--------|
@@ -109,11 +119,11 @@ Commencer par le verdict en une ligne, puis le tableau des 33 points, puis les c
 ## À améliorer (non bloquant)
 1. …
 
-## À confirmer une fois en production
+## À confirmer (en production ou dans les réglages)
 1. …
 ```
 
-Les quatre statuts possibles : ✅ OK, ❌ À corriger, ⏳ À confirmer en production, ➖ Sans objet. Sont **bloquants** : un secret exposé (point 4), une page légale obligatoire absente (1, 2), des traceurs sans consentement (3), un formulaire sans validation serveur (17), tout abus des points 21 à 33 qui aboutit ou que le code laisse clairement passer. Une simple défense supplémentaire absente (une CSP, par exemple) n'est pas bloquante. Le reste se classe selon l'impact réel sur le visiteur.
+Les quatre statuts possibles : ✅ OK, ❌ À corriger, ⏳ À confirmer (testable seulement en production, ou réglage auquel Claude n'a pas accès), ➖ Sans objet. Sont **bloquants** : un secret exposé (point 4), une page légale obligatoire absente (1, 2), des traceurs sans consentement (3), un formulaire sans validation serveur (17), tout abus des points 21 à 33 qui aboutit ou que le code laisse clairement passer, une redirection ouverte (35) ou un fichier privé accessible (36) avérés. Une simple défense supplémentaire absente (une CSP, par exemple) n'est pas bloquante. Le reste se classe selon l'impact réel sur le visiteur.
 
 Ne jamais afficher un secret en entier dans le rapport : montrer les premiers caractères et l'emplacement suffit.
 

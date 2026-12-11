@@ -1,13 +1,13 @@
 # website-launch-checklist
 
-A Claude Code skill that audits a website against a 33-point pre-launch checklist and returns a report with evidence for every point.
+A Claude Code skill that audits a website against a 38-point pre-launch checklist and returns a report with evidence for every point.
 
 The skill instructions (`SKILL.md`) are written in French, and Claude writes the report in French. The checklist itself applies to any website, whatever the framework.
 
 ## Contents
 
 - [Why this exists](#why-this-exists)
-- [The 33 checks](#the-33-checks)
+- [The 38 checks](#the-38-checks)
 - [Installation](#installation)
 - [Usage](#usage)
 - [How the audit runs](#how-the-audit-runs)
@@ -22,7 +22,7 @@ A site can run without errors locally and still ship with an API key in the brow
 
 The checklist is short enough to run every time, and the skill makes Claude run all of it, in order, with proof, instead of relying on memory.
 
-## The 33 checks
+## The 38 checks
 
 ### Legal and trust
 
@@ -36,7 +36,7 @@ The checklist is short enough to run every time, and the skill makes Claude run 
 
 | # | Check | What is verified |
 |---|-------|------------------|
-| 4 | No frontend secrets | Source code and the built browser bundle are searched for API keys, tokens, passwords, database URLs and private keys. Publicly exposed environment variables (`NEXT_PUBLIC_`, `VITE_`, `PUBLIC_`) are reviewed. `.env*` files must be ignored by git and absent from its history. Keys that are public by design are accepted and noted as such. |
+| 4 | No frontend secrets | Source code and the built browser bundle are searched for API keys, tokens, passwords, database URLs and private keys. Publicly exposed environment variables (`NEXT_PUBLIC_`, `VITE_`, `PUBLIC_`) are reviewed. `.env*` files must be ignored by git and absent from its history. Keys that are public by design are accepted and noted as such, and should be restricted to the project's domain or app when the service allows it. |
 | 5 | HTTPS enforced | HTTP redirects to HTTPS, the `Strict-Transport-Security` header is set, and no resource loads over `http://`. What can only be tested on the real domain is marked for confirmation in production. |
 
 ### SEO and sharing
@@ -70,7 +70,7 @@ The checklist is short enough to run every time, and the skill makes Claude run 
 | 15 | Custom 404 page | An unknown URL returns a real 404 status (not 200) and a page in the site's design with a link back. |
 | 16 | Broken links | All internal links and anchors are crawled, and external links are tested. Each broken link is listed with the page it sits on, along with `href="#"` placeholders. |
 | 17 | Form validation | Client side (required fields, formats, clear error messages tied to their field) and server side. Empty, invalid and valid submissions are all tested. |
-| 18 | Spam protection | Every public form has at least one defense: honeypot field, rate limiting, minimum delay or captcha. With no form, the check is marked not applicable. |
+| 18 | Spam protection | Every public form, including signup, has at least one defense: honeypot field, rate limiting, minimum delay or captcha. With no form, the check is marked not applicable. |
 
 ### Measurement and conversion
 
@@ -100,6 +100,18 @@ Anything sent by the browser can be forged, so these checks look at what the ser
 | 33 | AI prompt injection | The prompt holds no secret, the AI's tools have no more rights than the signed-in user, its output is escaped, and usage is capped. |
 
 API keys visible in the browser are covered by check 4.
+
+### Service settings
+
+These settings often live in a dashboard rather than in the code. Claude reads them when it has access. Otherwise the check is marked "to confirm", with the exact setting to look at.
+
+| # | Check | What is verified |
+|---|-------|------------------|
+| 34 | Account settings | Email confirmation, minimum password length, rejection of leaked passwords when the service offers it, and sessions that expire. |
+| 35 | Redirects | Redirect parameters, especially after login, never send visitors to another domain. The auth provider only allows the project's own URLs. |
+| 36 | File storage | Private files are refused to visitors and to other signed-in users. Buckets cannot be listed or written to without permission. Public site images may stay public. |
+| 37 | Code repository | Secret scanning, main branch protection and vulnerable dependency alerts are on. The package manager's audit is run. |
+| 38 | Domain and payments | The domain has a transfer lock and automatic renewal. If the site takes payments, the provider's fraud checks are on. |
 
 ## Installation
 
@@ -148,7 +160,7 @@ Automatic loading depends on Claude matching your request to the skill descripti
 The skill sets six working rules.
 
 1. **Verify, never assume.** Every check ends with evidence: a file and line, a command and its output, or a measurement in the browser.
-2. **Run all 33 checks, in order.** A check that does not apply is marked "not applicable" with the reason. Nothing is skipped silently.
+2. **Run all 38 checks, in order.** A check that does not apply is marked "not applicable" with the reason. Nothing is skipped silently.
 3. **Audit first, fix second.** The full report is delivered before any code changes, so you see the real state of the site. Fixes come after, for what you asked for or what clearly belongs to the task in progress.
 4. **Check the built site.** Claude runs the production build and serves it locally, or uses a staging URL. Meta tags, sitemap, 404 status and headers can only be judged on what is served.
 5. **Invent nothing legal.** When a legal page is missing, the skill reports it and proposes a structure. Company details, host and data-processing purposes come from you.
@@ -158,12 +170,12 @@ After fixes, each corrected check is verified again with the same evidence as in
 
 ## The report
 
-The report opens with a one-line verdict, then the table of 33 checks, then the fixes sorted into three lists.
+The report opens with a one-line verdict, then the table of 38 checks, then the fixes sorted into three lists.
 
 ```
 # Checklist de lancement : example.com (2026-12-08)
 
-**Verdict : Pas prêt** : 20 OK, 2 à corriger, 2 à confirmer en production, 9 sans objet.
+**Verdict : Pas prêt** : 21 OK, 2 à corriger, 4 à confirmer, 11 sans objet.
 
 | # | Point | Statut | Preuve |
 |---|-------|--------|--------|
@@ -175,7 +187,7 @@ The report opens with a one-line verdict, then the table of 33 checks, then the 
 
 ## À corriger avant la mise en ligne (bloquant)
 ## À améliorer (non bloquant)
-## À confirmer une fois en production
+## À confirmer (en production ou dans les réglages)
 ```
 
 The four statuses:
@@ -184,20 +196,21 @@ The four statuses:
 |--------|---------|
 | ✅ OK | Verified, with evidence |
 | ❌ À corriger | A problem was found; the report gives the location and a proposed fix |
-| ⏳ À confirmer en production | Configured correctly, but only testable on the real domain |
+| ⏳ À confirmer | Only testable on the real domain, or a setting Claude cannot access |
 | ➖ Sans objet | Does not apply to this site; the reason is stated |
 
 A secret that is found is never printed in full. The report shows its first characters and its location.
 
 ## What blocks a launch
 
-Five findings prevent a "ready" verdict:
+Six findings prevent a "ready" verdict:
 
 1. A secret exposed in frontend code (check 4)
 2. A mandatory legal page missing (checks 1 and 2)
 3. Trackers set without consent (check 3)
 4. A form with no server-side validation (check 17)
 5. An abuse from checks 21 to 33 that succeeds, or that the code clearly allows
+6. A confirmed open redirect or an accessible private file (checks 35 and 36)
 
 Everything else is ranked by its real impact on visitors and listed as an improvement.
 
@@ -206,6 +219,7 @@ Everything else is ranked by its real impact on visitors and listed as an improv
 - The skill is a set of instructions for Claude, not a program. The quality of the audit depends on the tools available in the session: a browser tool for measurements, a shell for the build, Lighthouse for performance figures.
 - HTTPS redirection, HSTS on the real domain and analytics in production cannot be fully tested locally. They are reported as "to confirm in production".
 - The legal checks confirm that pages exist and match the site's behavior. They are not legal advice, and the legal references assume a French site.
+- Dashboard settings (checks 34 to 38) can only be verified when Claude has access to the service. Otherwise you confirm them yourself.
 - The abuse checks cover common attacks. They do not replace a professional penetration test.
 - External link checks can report false failures when a site blocks automated requests.
 
@@ -213,7 +227,7 @@ Everything else is ranked by its real impact on visitors and listed as an improv
 
 Everything lives in `SKILL.md`. Common changes:
 
-- **Add or remove a check:** edit the numbered list in the "Les 33 points" section, and update the count in the description and the report template.
+- **Add or remove a check:** edit the numbered list in the "Les 38 points" section, and update the count in the description and the report template.
 - **Change what blocks a launch:** edit the sentence listing blocking findings under "Format du rapport".
 - **Change the report language or layout:** edit the template in "Format du rapport".
 - **Change when the skill loads:** edit the `description` field in the frontmatter. This field is what Claude reads to decide whether to load the skill.
