@@ -1,13 +1,13 @@
 # website-launch-checklist
 
-A Claude Code skill that audits a website against a 20-point pre-launch checklist and returns a report with evidence for every point.
+A Claude Code skill that audits a website against a 33-point pre-launch checklist and returns a report with evidence for every point.
 
 The skill instructions (`SKILL.md`) are written in French, and Claude writes the report in French. The checklist itself applies to any website, whatever the framework.
 
 ## Contents
 
 - [Why this exists](#why-this-exists)
-- [The 20 checks](#the-20-checks)
+- [The 33 checks](#the-33-checks)
 - [Installation](#installation)
 - [Usage](#usage)
 - [How the audit runs](#how-the-audit-runs)
@@ -18,11 +18,11 @@ The skill instructions (`SKILL.md`) are written in French, and Claude writes the
 
 ## Why this exists
 
-A site can run without errors locally and still ship with an API key in the browser bundle, an empty social preview, or the framework's default 404 page. These problems are cheap to fix before launch and embarrassing or costly after it.
+A site can run without errors locally and still ship with an API key in the browser bundle, an empty social preview, or the framework's default 404 page. It can also let a visitor open `/admin`, read another customer's order, or change a price before paying. These problems are cheap to fix before launch and embarrassing or costly after it.
 
 The checklist is short enough to run every time, and the skill makes Claude run all of it, in order, with proof, instead of relying on memory.
 
-## The 20 checks
+## The 33 checks
 
 ### Legal and trust
 
@@ -79,6 +79,28 @@ The checklist is short enough to run every time, and the skill makes Claude run 
 | 19 | Analytics | A measurement tool is installed, loads in production, and is consistent with checks 1 and 3 (declared in the privacy policy, gated by consent when required). Choosing not to measure is recorded as a decision, not a failure. |
 | 20 | Single clear CTA | On each key page, the main action is identified. It must be visible without scrolling, worded with a verb, and not compete with other buttons of the same visual weight. The exact button text is quoted. |
 
+### Abuse resistance
+
+Anything sent by the browser can be forged, so these checks look at what the server enforces. Each one combines reading the server code with trying the abuse in a test environment.
+
+| # | Check | What is verified |
+|---|-------|------------------|
+| 21 | Admin access | `/admin` and its API routes are refused to visitors and ordinary accounts, with the role checked on the server. |
+| 22 | Other users' data | Changing an ID in a URL or API call never reads, edits or deletes someone else's data. With Supabase, RLS is active and correct on every exposed table. |
+| 23 | Role set at signup | A `role` or `isAdmin` field added to the signup or profile request is ignored. |
+| 24 | Login brute force | Passwords, one-time codes and resets have a server-side attempt limit. Codes are single use and expire quickly. |
+| 25 | Exposed files | `/.env`, `/.git`, backups and database dumps are not served. The response content is checked, not only the status. |
+| 26 | Price tampering | The server recomputes the total from its own prices and never trusts the amount sent by the client. |
+| 27 | Invalid quantities | Negative, zero, decimal, huge and non-numeric quantities are rejected by the server. |
+| 28 | Fake payment confirmation | Orders are validated by a signed webhook or a check with the payment provider, never by the success page. Repeated events are processed once. |
+| 29 | Coupon reuse | Usage limits hold in the database, including under simultaneous requests. |
+| 30 | Script injection (XSS) | A script saved in a username or any text field is displayed as text everywhere, including the admin area and emails. |
+| 31 | File uploads | The server checks the real file content, limits its size, renames it and stores it where it cannot execute. |
+| 32 | SQL injection | All queries are parameterized, including raw queries made through an ORM. |
+| 33 | AI prompt injection | The prompt holds no secret, the AI's tools have no more rights than the signed-in user, its output is escaped, and usage is capped. |
+
+API keys visible in the browser are covered by check 4.
+
 ## Installation
 
 Requirements: [Claude Code](https://claude.com/claude-code) and git.
@@ -123,24 +145,25 @@ Automatic loading depends on Claude matching your request to the skill descripti
 
 ## How the audit runs
 
-The skill sets five working rules.
+The skill sets six working rules.
 
 1. **Verify, never assume.** Every check ends with evidence: a file and line, a command and its output, or a measurement in the browser.
-2. **Run all 20 checks, in order.** A check that does not apply is marked "not applicable" with the reason. Nothing is skipped silently.
+2. **Run all 33 checks, in order.** A check that does not apply is marked "not applicable" with the reason. Nothing is skipped silently.
 3. **Audit first, fix second.** The full report is delivered before any code changes, so you see the real state of the site. Fixes come after, for what you asked for or what clearly belongs to the task in progress.
 4. **Check the built site.** Claude runs the production build and serves it locally, or uses a staging URL. Meta tags, sitemap, 404 status and headers can only be judged on what is served.
 5. **Invent nothing legal.** When a legal page is missing, the skill reports it and proposes a structure. Company details, host and data-processing purposes come from you.
+6. **Test abuse without damage.** Abuse tests run only on your own site, locally or in staging, with test accounts and the payment provider's test mode. In production, Claude stays with simple read requests unless you explicitly agree to more.
 
 After fixes, each corrected check is verified again with the same evidence as in the audit, and the table is reissued. A check only becomes "OK" after that second pass.
 
 ## The report
 
-The report opens with a one-line verdict, then the table of 20 checks, then the fixes sorted into three lists.
+The report opens with a one-line verdict, then the table of 33 checks, then the fixes sorted into three lists.
 
 ```
 # Checklist de lancement : example.com (2026-12-08)
 
-**Verdict : Prêt sous réserve** : 15 OK, 2 à corriger, 2 à confirmer en production, 1 sans objet.
+**Verdict : Pas prêt** : 20 OK, 2 à corriger, 2 à confirmer en production, 9 sans objet.
 
 | # | Point | Statut | Preuve |
 |---|-------|--------|--------|
@@ -148,6 +171,7 @@ The report opens with a one-line verdict, then the table of 20 checks, then the 
 | 4 | Secrets côté client | ❌ À corriger | Clé `sk_live_…` dans `lib/paiement.ts:12` |
 | 5 | HTTPS imposé | ⏳ À confirmer en prod | HSTS configuré, redirection non testable en local |
 | 18 | Anti-spam | ➖ Sans objet | Aucun formulaire public |
+| 22 | Données d'un autre utilisateur | ❌ À corriger | `GET /api/commandes/42` renvoie la commande d'un autre compte, `app/api/commandes/[id]/route.ts:8` |
 
 ## À corriger avant la mise en ligne (bloquant)
 ## À améliorer (non bloquant)
@@ -167,12 +191,13 @@ A secret that is found is never printed in full. The report shows its first char
 
 ## What blocks a launch
 
-Four findings prevent a "ready" verdict:
+Five findings prevent a "ready" verdict:
 
 1. A secret exposed in frontend code (check 4)
 2. A mandatory legal page missing (checks 1 and 2)
 3. Trackers set without consent (check 3)
 4. A form with no server-side validation (check 17)
+5. An abuse from checks 21 to 33 that succeeds, or that the code clearly allows
 
 Everything else is ranked by its real impact on visitors and listed as an improvement.
 
@@ -181,13 +206,14 @@ Everything else is ranked by its real impact on visitors and listed as an improv
 - The skill is a set of instructions for Claude, not a program. The quality of the audit depends on the tools available in the session: a browser tool for measurements, a shell for the build, Lighthouse for performance figures.
 - HTTPS redirection, HSTS on the real domain and analytics in production cannot be fully tested locally. They are reported as "to confirm in production".
 - The legal checks confirm that pages exist and match the site's behavior. They are not legal advice, and the legal references assume a French site.
+- The abuse checks cover common attacks. They do not replace a professional penetration test.
 - External link checks can report false failures when a site blocks automated requests.
 
 ## Customizing
 
 Everything lives in `SKILL.md`. Common changes:
 
-- **Add or remove a check:** edit the numbered list in the "Les 20 points" section, and update the count in the description and the report template.
+- **Add or remove a check:** edit the numbered list in the "Les 33 points" section, and update the count in the description and the report template.
 - **Change what blocks a launch:** edit the sentence listing blocking findings under "Format du rapport".
 - **Change the report language or layout:** edit the template in "Format du rapport".
 - **Change when the skill loads:** edit the `description` field in the frontmatter. This field is what Claude reads to decide whether to load the skill.
